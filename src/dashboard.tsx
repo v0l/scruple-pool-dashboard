@@ -1,18 +1,22 @@
 import { useState } from 'preact/hooks';
 import {
   fetchBlocks,
+  fetchHistory,
   fetchPayouts,
   fetchStats,
+  type HistoryRange,
   type PoolBlock,
   type PoolPayout,
   type PoolStats,
 } from './api';
-import { HashrateChart } from './chart';
+import { HistoryChart, formatMetric } from './chart';
+import { metricValue, summarize, type Metric } from './chart-math';
 import {
   formatBps,
   formatCount,
   formatDuration,
   formatHashrate,
+  splitHashrate,
   formatXsl,
   formatXslShort,
   shortHash,
@@ -30,18 +34,134 @@ export function Stat({ label, value, sub }: { label: string; value: string; sub?
   );
 }
 
-function Stats({ s }: { s: PoolStats }) {
-  const eta = s.expected_block_eta_secs > 0 ? formatDuration(s.expected_block_eta_secs) : 'n/a';
+const RANGES: { id: HistoryRange; label: string }[] = [
+  { id: '24h', label: '24h' },
+  { id: '7d', label: '7d' },
+  { id: '30d', label: '30d' },
+  { id: '90d', label: '90d' },
+  { id: '365d', label: '1y' },
+];
+
+const RANGE_NAMES: Record<HistoryRange, string> = {
+  '24h': '24 hours',
+  '7d': '7 days',
+  '30d': '30 days',
+  '90d': '90 days',
+  '365d': 'year',
+};
+
+const METRICS: { id: Metric; label: string }[] = [
+  { id: 'hashrate', label: 'Hashrate' },
+  { id: 'share', label: 'Share of network' },
+  { id: 'workers', label: 'Workers' },
+];
+
+function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
   return (
-    <section class="stats">
-      <Stat label="Pool hashrate" value={formatHashrate(s.pool_hashrate_hps)} sub={`1h avg ${formatHashrate(s.pool_hashrate_1h_hps)}`} />
-      <Stat label="Network hashrate" value={formatHashrate(s.network_hashrate_hps)} sub={`pool share ${s.pool_network_share_pct.toFixed(1)}%`} />
-      <Stat label="Miners / workers" value={`${s.unique_miners_connected} / ${s.active_workers}`} />
-      <Stat label="Height" value={s.height.toLocaleString('en')} sub={`last block ${timeAgo(s.last_block_timestamp)}`} />
-      <Stat label="Round effort" value={`${s.current_effort_pct.toFixed(0)}%`} sub={`next block about ${eta}`} />
-      <Stat label="Blocks found" value={`${s.blocks_found}`} sub={`${s.blocks_confirmed} confirmed`} />
-      <Stat label="Pool fee" value={formatBps(s.fee_bps)} sub={`min payout ${formatXsl(s.min_payout_grains)} XSL`} />
-      <Stat label="Total paid" value={`${formatXslShort(s.total_paid_grains)} XSL`} sub={`block reward ${formatXsl(s.block_reward_grains)} XSL`} />
+    <div class="segmented" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Hero({ s }: { s: PoolStats }) {
+  const [range, setRange] = useState<HistoryRange>('7d');
+  const [metric, setMetric] = useState<Metric>('hashrate');
+  const history = usePoll(() => fetchHistory(range, 400), 60_000, [range]);
+  const samples = history.data ?? [];
+  const summary = summarize(samples.map((p) => metricValue(p, metric)));
+  const span = samples.length > 1 ? samples[samples.length - 1]!.timestamp - samples[0]!.timestamp : 0;
+  const rangeLabel = RANGE_NAMES[range];
+
+  return (
+    <section class="hero">
+      <div class="hero-head">
+        <div>
+          <p class="hero-kicker">Pool hashrate right now</p>
+          <p class="hero-figure">
+            {splitHashrate(s.pool_hashrate_hps).value}
+            <span class="unit">{splitHashrate(s.pool_hashrate_hps).unit}</span>
+          </p>
+          <p class="hero-note">
+            {s.pool_network_share_pct.toFixed(1)}% of the network, from {s.active_workers} workers across {s.unique_miners_connected} miners
+          </p>
+        </div>
+        <div class="controls">
+          <Segmented label="Metric" options={METRICS} value={metric} onChange={setMetric} />
+          <Segmented label="Time range" options={RANGES} value={range} onChange={setRange} />
+        </div>
+      </div>
+
+      {history.error && !history.data ? (
+        <div class="error">History unavailable: {history.error}</div>
+      ) : (
+        <div class={history.loading ? 'chart-wrap busy' : 'chart-wrap'}>
+          <HistoryChart samples={samples} metric={metric} />
+        </div>
+      )}
+
+      {summary ? (
+        <dl class="summary">
+          <div>
+            <dt>Average</dt>
+            <dd>{formatMetric(summary.average, metric)}</dd>
+          </div>
+          <div>
+            <dt>Peak</dt>
+            <dd>{formatMetric(summary.peak, metric)}</dd>
+          </div>
+          <div>
+            <dt>Lowest</dt>
+            <dd>{formatMetric(summary.lowest, metric)}</dd>
+          </div>
+          <div>
+            <dt>Covering</dt>
+            <dd>{span > 0 ? formatDuration(span) : 'n/a'}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p class="summary-empty">No samples in the last {rangeLabel.toLowerCase()} yet.</p>
+      )}
+    </section>
+  );
+}
+
+function Ledger({ s }: { s: PoolStats }) {
+  const eta = s.expected_block_eta_secs > 0 ? formatDuration(s.expected_block_eta_secs) : 'unknown';
+  const rows: [string, string, string?][] = [
+    ['Network hashrate', formatHashrate(s.network_hashrate_hps)],
+    ['Chain height', s.height.toLocaleString('en'), `last block ${timeAgo(s.last_block_timestamp)}`],
+    ['Round effort', `${s.current_effort_pct.toFixed(0)}%`, `next block expected in about ${eta}`],
+    ['Blocks found', `${s.blocks_found}`, `${s.blocks_confirmed} confirmed`],
+    ['Total paid out', `${formatXslShort(s.total_paid_grains)} XSL`],
+    ['Pool fee', formatBps(s.fee_bps), `minimum payout ${formatXsl(s.min_payout_grains)} XSL`],
+    ['Block reward', `${formatXsl(s.block_reward_grains)} XSL`, `matures after ${s.coinbase_maturity} blocks`],
+  ];
+  return (
+    <section class="ledger" aria-label="Pool and network figures">
+      {rows.map(([label, value, note]) => (
+        <div class="ledger-row" key={label}>
+          <dt>{label}</dt>
+          <dd>
+            {value}
+            {note ? <span>{note}</span> : null}
+          </dd>
+        </div>
+      ))}
     </section>
   );
 }
@@ -143,7 +263,7 @@ function HighScores({ s }: { s: PoolStats }) {
       <table>
         <thead>
           <tr>
-            <th>#</th>
+            <th>Rank</th>
             <th class="num">Difficulty</th>
             <th>Client</th>
             <th>When</th>
@@ -170,19 +290,16 @@ export function Dashboard() {
   const payouts = usePoll(fetchPayouts, 30_000);
   const [tab, setTab] = useState<'blocks' | 'payouts' | 'clients' | 'scores'>('blocks');
 
-  if (stats.loading) return <div class="empty">Loading pool stats…</div>;
-  if (!stats.data) return <div class="error">Pool API unreachable: {stats.error}</div>;
+  if (stats.loading && !stats.data) return <div class="empty">Loading pool stats…</div>;
+  if (!stats.data) return <div class="error">The pool API is unreachable: {stats.error}</div>;
   const s = stats.data;
 
   return (
     <>
-      {stats.error ? <div class="error">Showing the last stats received. Refresh failed: {stats.error}</div> : null}
-      <Stats s={s} />
-      <section class="card">
-        <h2>Pool hashrate</h2>
-        <HashrateChart points={s.hashrate_history} />
-      </section>
-      <section class="card">
+      {stats.error ? <div class="error">Showing the last figures received. Refresh failed: {stats.error}</div> : null}
+      <Hero s={s} />
+      <Ledger s={s} />
+      <section class="records">
         <div class="tabs" role="tablist">
           {(
             [

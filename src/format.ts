@@ -21,6 +21,11 @@ export function formatHashrate(hps: number): string {
   return `${v.toFixed(digits)} ${units[i]}`;
 }
 
+export function splitHashrate(hps: number): { value: string; unit: string } {
+  const [value = '0', unit = 'H/s'] = formatHashrate(hps).split(' ');
+  return { value, unit };
+}
+
 export function formatCount(n: number): string {
   const units = ['', 'K', 'M', 'G', 'T', 'P'];
   let v = n;

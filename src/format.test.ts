@@ -9,6 +9,7 @@ import {
   miningCommand,
   poolWsUrl,
   shortHash,
+  splitHashrate,
   timeAgo,
 } from './format';
 
@@ -26,6 +27,11 @@ describe('format', () => {
     expect(formatHashrate(999)).toBe('999 H/s');
     expect(formatHashrate(161_215)).toBe('161 kH/s');
     expect(formatHashrate(2_007_057)).toBe('2.01 MH/s');
+  });
+
+  test('splitHashrate separates the number from its unit', () => {
+    expect(splitHashrate(108_000)).toEqual({ value: '108', unit: 'kH/s' });
+    expect(splitHashrate(0)).toEqual({ value: '0', unit: 'H/s' });
   });
 
   test('formatDuration and timeAgo', () => {

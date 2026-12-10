@@ -6,11 +6,12 @@ export interface Polled<T> {
   loading: boolean;
 }
 
-export function usePoll<T>(load: () => Promise<T>, intervalMs: number): Polled<T> {
+export function usePoll<T>(load: () => Promise<T>, intervalMs: number, deps: unknown[] = []): Polled<T> {
   const [state, setState] = useState<Polled<T>>({ data: null, error: null, loading: true });
 
   useEffect(() => {
     let cancelled = false;
+    setState((prev) => ({ ...prev, loading: true }));
     const run = async () => {
       try {
         const data = await load();
@@ -27,7 +28,7 @@ export function usePoll<T>(load: () => Promise<T>, intervalMs: number): Polled<T
       cancelled = true;
       clearInterval(id);
     };
-  }, [intervalMs]);
+  }, [intervalMs, ...deps]);
 
   return state;
 }

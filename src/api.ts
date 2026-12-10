@@ -112,12 +112,24 @@ export interface MinerLookup {
   estimated_next_block_grains: number;
 }
 
+export interface HistorySample {
+  timestamp: number;
+  pool_hps: number;
+  network_hps: number;
+  workers: number;
+  miners: number;
+}
+
+export type HistoryRange = '24h' | '7d' | '30d' | '90d' | '365d';
+
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(path, { headers: { accept: 'application/json' } });
   if (!res.ok) throw new Error(`${path} returned ${res.status}`);
   return (await res.json()) as T;
 }
 
+export const fetchHistory = (range: HistoryRange, points: number) =>
+  getJson<HistorySample[]>(`/api/v1/history?range=${range}&points=${points}`);
 export const fetchStats = () => getJson<PoolStats>('/api/v1/stats');
 export const fetchBlocks = () => getJson<PoolBlock[]>('/api/v1/blocks');
 export const fetchPayouts = () => getJson<PoolPayout[]>('/api/v1/payouts');

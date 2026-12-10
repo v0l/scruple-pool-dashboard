@@ -1,9 +1,12 @@
 import { render } from 'preact';
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/hanken-grotesk';
 import { fetchStats } from './api';
 import { Connect } from './connect';
 import { Dashboard } from './dashboard';
 import { useHashRoute, usePoll } from './hooks';
 import { Miner } from './miner';
+import { formatDuration } from './format';
 import './style.css';
 
 function App() {
@@ -37,7 +40,7 @@ function App() {
         {page === 'miner' ? <Miner /> : null}
       </main>
       <footer>
-        {stats.data ? `${stats.data.network} · protocol ${stats.data.protocol} · uptime ${Math.floor(stats.data.uptime_secs / 3600)}h` : 'scruple-pool-v1'}
+        {stats.data ? `${stats.data.network}, protocol ${stats.data.protocol}, pool up ${formatDuration(stats.data.uptime_secs)}` : 'scruple-pool-v1'}
       </footer>
     </div>
   );
