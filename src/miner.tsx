@@ -4,6 +4,7 @@ import { formatCount, formatDuration, formatHashrate, formatXsl, looksLikeAddres
 import { Stat } from './dashboard';
 import { navigate } from './hooks';
 import { Link } from './link';
+import { formatRejectRate, mergeWorkers } from './workers';
 
 const STORAGE_KEY = 'scruple-pool-address';
 
@@ -60,6 +61,7 @@ export function Miner() {
   };
 
   const hashrate = result ? result.active_workers.reduce((sum, w) => sum + w.reported_hps, 0) : 0;
+  const workers = result ? mergeWorkers(result.active_workers, result.worker_totals ?? []) : [];
   const rejectPct =
     result && result.account.accepted_shares + result.account.rejected_shares > 0
       ? (result.account.rejected_shares / (result.account.accepted_shares + result.account.rejected_shares)) * 100
@@ -121,8 +123,8 @@ export function Miner() {
 
           <section class="card">
             <h2>Workers</h2>
-            {result.active_workers.length === 0 ? (
-              <div class="empty">No workers connected right now.</div>
+            {workers.length === 0 ? (
+              <div class="empty">No workers have submitted shares yet.</div>
             ) : (
               <div class="table-wrap">
                 <table>
@@ -130,21 +132,30 @@ export function Miner() {
                     <tr>
                       <th>Worker</th>
                       <th class="num">Hashrate</th>
-                      <th class="num">Share diff</th>
+                      <th class="num">Accepted</th>
+                      <th class="num">Rejected</th>
+                      <th class="num hide-narrow">Reject rate</th>
+                      <th class="num hide-narrow">Share diff</th>
                       <th class="num hide-narrow">Best</th>
                       <th class="hide-narrow">Client</th>
-                      <th class="num">Online</th>
+                      <th class="num">Status</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {result.active_workers.map((w) => (
-                      <tr key={w.worker_id}>
-                        <td>{w.worker_name || w.worker_id}</td>
-                        <td class="num">{formatHashrate(w.reported_hps)}</td>
-                        <td class="num">{formatCount(w.share_difficulty)}</td>
-                        <td class="num hide-narrow">{formatCount(w.best_difficulty)}</td>
-                        <td class="hide-narrow">{w.agent}</td>
-                        <td class="num">{formatDuration(w.connected_secs)}</td>
+                    {workers.map((w) => (
+                      <tr key={w.name} class={w.online ? undefined : 'offline'}>
+                        <td>
+                          {w.name}
+                          {w.sessions > 1 ? <span class="sessions"> x{w.sessions}</span> : null}
+                        </td>
+                        <td class="num">{w.online ? formatHashrate(w.hashrate) : '-'}</td>
+                        <td class="num">{w.accepted.toLocaleString('en')}</td>
+                        <td class={w.rejected > 0 ? 'num warn' : 'num'}>{w.rejected.toLocaleString('en')}</td>
+                        <td class="num hide-narrow">{formatRejectRate(w.accepted, w.rejected)}</td>
+                        <td class="num hide-narrow">{w.online ? formatCount(w.shareDifficulty) : '-'}</td>
+                        <td class="num hide-narrow">{w.online ? formatCount(w.bestDifficulty) : '-'}</td>
+                        <td class="hide-narrow">{w.agent || '-'}</td>
+                        <td class="num">{w.online ? formatDuration(w.connectedSecs) : `seen ${timeAgo(w.lastShareAt)}`}</td>
                       </tr>
                     ))}
                   </tbody>

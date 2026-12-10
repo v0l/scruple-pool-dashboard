@@ -104,10 +104,20 @@ export interface PoolPayout {
   timestamp: number;
 }
 
+export interface WorkerTotals {
+  worker_name: string;
+  accepted_shares: number;
+  rejected_shares: number;
+  accepted_work: number;
+  last_share_at: number;
+  online: boolean;
+}
+
 export interface MinerLookup {
   found: boolean;
   account: MinerAccount;
   active_workers: WorkerSummary[];
+  worker_totals?: WorkerTotals[];
   estimated_pplns_share_pct: number;
   estimated_next_block_grains: number;
 }

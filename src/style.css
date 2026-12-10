@@ -523,6 +523,20 @@ tr > :last-child {
   padding-right: 0;
 }
 
+tr.offline td {
+  color: var(--slate);
+}
+
+.num.warn {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.sessions {
+  color: var(--slate);
+  font-size: 0.85rem;
+}
+
 .mono,
 code {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
