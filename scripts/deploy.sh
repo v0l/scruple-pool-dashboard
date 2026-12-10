@@ -18,9 +18,14 @@ ssh "${ssh_opts[@]}" "$host" '
   sudo rm -rf /var/www/scruple-pool/*
   sudo tar -C /var/www/scruple-pool -xf /tmp/scruple-pool-dist.tar
   sudo chmod -R a+rX /var/www/scruple-pool
-  sudo install -m 0644 /tmp/scruple-pool.Caddyfile /etc/caddy/Caddyfile
-  sudo caddy validate --config /etc/caddy/Caddyfile >/dev/null
-  sudo systemctl reload caddy
+  sudo install -m 0644 /tmp/scruple-pool.Caddyfile /etc/caddy/Caddyfile.new
+  if ! sudo cmp -s /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile; then
+    sudo mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
+    sudo caddy validate --config /etc/caddy/Caddyfile >/dev/null
+    sudo systemctl reload caddy
+  else
+    sudo rm /etc/caddy/Caddyfile.new
+  fi
   rm /tmp/scruple-pool-dist.tar /tmp/scruple-pool.Caddyfile
 '
 rm /tmp/scruple-pool-dist.tar
