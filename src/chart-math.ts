@@ -1,13 +1,12 @@
-import type { HistorySample } from './api';
+import type { HistorySample, RatePoint } from './api';
+import { formatHashrate } from './format';
 
 export type Metric = 'hashrate' | 'share' | 'workers';
 
 export interface ChartPoint {
   t: number;
   v: number;
-  network: number;
-  pool: number;
-  workers: number;
+  note: string;
 }
 
 export function metricValue(s: HistorySample, metric: Metric): number {
@@ -16,13 +15,24 @@ export function metricValue(s: HistorySample, metric: Metric): number {
   return s.network_hps > 0 ? (s.pool_hps / s.network_hps) * 100 : 0;
 }
 
+export function poolNote(s: HistorySample, metric: Metric): string {
+  if (metric === 'share') return `${formatHashrate(s.pool_hps)} of ${formatHashrate(s.network_hps)}`;
+  return `${s.workers} workers`;
+}
+
 export function toPoints(samples: HistorySample[], metric: Metric): ChartPoint[] {
   return samples.map((s) => ({
     t: s.timestamp,
     v: metricValue(s, metric),
-    network: s.network_hps,
-    pool: s.pool_hps,
-    workers: s.workers,
+    note: poolNote(s, metric),
+  }));
+}
+
+export function ratePoints(points: RatePoint[]): ChartPoint[] {
+  return points.map((p) => ({
+    t: p.timestamp,
+    v: p.hps,
+    note: `${p.accepted} accepted, ${p.rejected} rejected`,
   }));
 }
 

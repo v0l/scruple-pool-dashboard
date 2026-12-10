@@ -1,4 +1,23 @@
-import type { WorkerSummary, WorkerTotals } from './api';
+import type { HistoryRange, MinerHistory, WorkerSummary, WorkerTotals } from './api';
+import { ratePoints, type ChartPoint } from './chart-math';
+
+export const ALL_WORKERS = '*';
+
+export function seriesFor(history: MinerHistory, selection: string): ChartPoint[] {
+  if (selection === ALL_WORKERS) return ratePoints(history.miner);
+  const worker = history.workers.find((w) => w.worker_name === selection);
+  return worker ? ratePoints(worker.points) : [];
+}
+
+export function workerOptions(history: MinerHistory | null): string[] {
+  if (!history) return [];
+  return history.workers
+    .map((w) => ({ name: w.worker_name, total: w.points.reduce((s, p) => s + p.hps, 0) }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
+    .map((w) => w.name);
+}
+
+export const MINER_RANGES: HistoryRange[] = ['24h', '7d', '30d', '90d'];
 
 export interface WorkerRow {
   name: string;

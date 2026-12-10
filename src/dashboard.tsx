@@ -10,7 +10,7 @@ import {
   type PoolStats,
 } from './api';
 import { HistoryChart, formatMetric } from './chart';
-import { metricValue, summarize, type Metric } from './chart-math';
+import { metricValue, summarize, toPoints, type Metric } from './chart-math';
 import {
   formatBps,
   formatCount,
@@ -110,7 +110,7 @@ function Hero({ s }: { s: PoolStats }) {
         <div class="error">History unavailable: {history.error}</div>
       ) : (
         <div class={history.loading ? 'chart-wrap busy' : 'chart-wrap'}>
-          <HistoryChart samples={samples} metric={metric} />
+          <HistoryChart points={toPoints(samples, metric)} metric={metric} />
         </div>
       )}
 

@@ -1,11 +1,9 @@
 import { useRef, useState } from 'preact/hooks';
-import type { HistorySample } from './api';
 import {
   axisTop,
   nearestIndex,
   splitSegments,
   tickLabel,
-  toPoints,
   tooltipTime,
   xTicks,
   yTicks,
@@ -33,16 +31,15 @@ function linePath(seg: ChartPoint[], x: (t: number) => number, y: (v: number) =>
   return seg.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
 }
 
-export function HistoryChart({ samples, metric }: { samples: HistorySample[]; metric: Metric }) {
+export function HistoryChart({ points, metric }: { points: ChartPoint[]; metric: Metric }) {
   const box = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const points = toPoints(samples, metric);
 
   if (points.length < 2) {
     return (
       <div class="chart-empty">
         <p>History is still building.</p>
-        <p>The pool records a sample every five minutes, so a line appears after the second one.</p>
+        <p>Samples are stored every five minutes, so a line appears once there are two.</p>
       </div>
     );
   }
@@ -110,9 +107,7 @@ export function HistoryChart({ samples, metric }: { samples: HistorySample[]; me
             <div class={`tip ${hx > 60 ? 'left' : 'right'}`} style={{ left: `${hx}%` }}>
               <div class="tip-time">{tooltipTime(hp.t)}</div>
               <div class="tip-value">{formatMetric(hp.v, metric)}</div>
-              <div class="tip-sub">
-                {metric !== 'hashrate' ? `${formatHashrate(hp.pool)} of ${formatHashrate(hp.network)}` : `${hp.workers} workers`}
-              </div>
+              <div class="tip-sub">{hp.note}</div>
             </div>
           </>
         ) : null}

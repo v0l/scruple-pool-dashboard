@@ -122,6 +122,20 @@ export interface MinerLookup {
   estimated_next_block_grains: number;
 }
 
+export interface RatePoint {
+  timestamp: number;
+  hps: number;
+  accepted: number;
+  rejected: number;
+}
+
+export interface MinerHistory {
+  address: string;
+  window_secs: number;
+  miner: RatePoint[];
+  workers: { worker_name: string; points: RatePoint[] }[];
+}
+
 export interface HistorySample {
   timestamp: number;
   pool_hps: number;
@@ -138,6 +152,10 @@ async function getJson<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+export const fetchMinerHistory = (address: string, range: HistoryRange, points: number) =>
+  getJson<MinerHistory>(
+    `/api/v1/miner/${encodeURIComponent(address.trim())}/history?range=${range}&points=${points}`,
+  );
 export const fetchHistory = (range: HistoryRange, points: number) =>
   getJson<HistorySample[]>(`/api/v1/history?range=${range}&points=${points}`);
 export const fetchStats = () => getJson<PoolStats>('/api/v1/stats');

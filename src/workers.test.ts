@@ -1,6 +1,41 @@
 import { describe, expect, test } from 'bun:test';
-import type { WorkerSummary, WorkerTotals } from './api';
-import { formatRejectRate, mergeWorkers, rejectRate } from './workers';
+import type { MinerHistory, WorkerSummary, WorkerTotals } from './api';
+import { ALL_WORKERS, formatRejectRate, mergeWorkers, rejectRate, seriesFor, workerOptions } from './workers';
+
+const history: MinerHistory = {
+  address: 'xsl1p',
+  window_secs: 300,
+  miner: [
+    { timestamp: 0, hps: 30, accepted: 3, rejected: 0 },
+    { timestamp: 300, hps: 50, accepted: 5, rejected: 1 },
+  ],
+  workers: [
+    { worker_name: 'slow', points: [{ timestamp: 0, hps: 10, accepted: 1, rejected: 0 }, { timestamp: 300, hps: 10, accepted: 1, rejected: 0 }] },
+    { worker_name: 'fast', points: [{ timestamp: 0, hps: 20, accepted: 2, rejected: 0 }, { timestamp: 300, hps: 40, accepted: 4, rejected: 1 }] },
+  ],
+};
+
+describe('miner history series', () => {
+  test('all workers uses the miner total series', () => {
+    const pts = seriesFor(history, ALL_WORKERS);
+    expect(pts.map((p) => p.v)).toEqual([30, 50]);
+    expect(pts[1]!.note).toBe('5 accepted, 1 rejected');
+  });
+
+  test('a named worker uses only its own series', () => {
+    expect(seriesFor(history, 'fast').map((p) => p.v)).toEqual([20, 40]);
+    expect(seriesFor(history, 'slow').map((p) => p.v)).toEqual([10, 10]);
+  });
+
+  test('an unknown worker gives an empty series', () => {
+    expect(seriesFor(history, 'ghost')).toEqual([]);
+  });
+
+  test('worker options list the busiest worker first', () => {
+    expect(workerOptions(history)).toEqual(['fast', 'slow']);
+    expect(workerOptions(null)).toEqual([]);
+  });
+});
 
 const live = (name: string, hps: number, secs = 60, id = name): WorkerSummary => ({
   worker_id: id,
