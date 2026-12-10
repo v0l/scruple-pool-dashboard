@@ -8,9 +8,11 @@ scruple.eu {
 
 	handle {
 		root * /var/www/scruple-pool
-		try_files {path} /index.html
+		try_files {path} {path}/index.html /index.html
 		file_server
 		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		header /og.png Cache-Control "public, max-age=86400"
 		header /index.html Cache-Control "no-cache"
+		header /connect/index.html Cache-Control "no-cache"
 	}
 }

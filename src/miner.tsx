@@ -2,11 +2,13 @@ import { useEffect, useState } from 'preact/hooks';
 import { fetchMiner, type MinerLookup } from './api';
 import { formatCount, formatDuration, formatHashrate, formatXsl, looksLikeAddress, timeAgo } from './format';
 import { Stat } from './dashboard';
+import { navigate } from './hooks';
+import { Link } from './link';
 
 const STORAGE_KEY = 'scruple-pool-address';
 
 function addressFromRoute(): string {
-  const m = window.location.hash.match(/^#\/miner\/(.+)$/);
+  const m = window.location.pathname.match(/^\/miner\/(.+?)\/?$/);
   return m ? decodeURIComponent(m[1]!) : '';
 }
 
@@ -54,7 +56,7 @@ export function Miner() {
     setError(null);
     setResult(null);
     setAddress(v);
-    window.history.replaceState(null, '', `#/miner/${encodeURIComponent(v)}`);
+    navigate(`/miner/${encodeURIComponent(v)}`, true);
   };
 
   const hashrate = result ? result.active_workers.reduce((sum, w) => sum + w.reported_hps, 0) : 0;
@@ -91,7 +93,7 @@ export function Miner() {
       {result && !result.found ? (
         <section class="card">
           <div class="empty">
-            No shares from this address yet. Start mining with the <a href="#/connect">connect steps</a> and check again in a minute.
+            No shares from this address yet. Start mining with the <Link href="/connect">connect steps</Link> and check again in a minute.
           </div>
         </section>
       ) : null}

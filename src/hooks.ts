@@ -33,13 +33,23 @@ export function usePoll<T>(load: () => Promise<T>, intervalMs: number, deps: unk
   return state;
 }
 
-export function useHashRoute(): string {
-  const read = () => window.location.hash.replace(/^#/, '') || '/';
+export function navigate(path: string, replace = false): void {
+  if (replace) window.history.replaceState(null, '', path);
+  else window.history.pushState(null, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+export function usePathRoute(): string {
+  const read = () => window.location.pathname.replace(/\/+$/, '') || '/';
   const [route, setRoute] = useState(read);
   useEffect(() => {
     const onChange = () => setRoute(read());
-    window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
+    window.addEventListener('popstate', onChange);
+    return () => window.removeEventListener('popstate', onChange);
   }, []);
   return route;
+}
+
+export function isInternalClick(e: MouseEvent): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 }

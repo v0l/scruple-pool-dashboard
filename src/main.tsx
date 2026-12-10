@@ -1,37 +1,45 @@
 import { render } from 'preact';
+import { useEffect } from 'preact/hooks';
 import '@fontsource-variable/fraunces/full.css';
 import '@fontsource-variable/hanken-grotesk';
 import { fetchStats } from './api';
 import { Connect } from './connect';
 import { Dashboard } from './dashboard';
-import { useHashRoute, usePoll } from './hooks';
-import { Miner } from './miner';
 import { formatDuration } from './format';
+import { usePathRoute, usePoll } from './hooks';
+import { Link } from './link';
+import { Miner } from './miner';
+import { pageFor, pageTitle } from './seo';
 import './style.css';
 
 function App() {
-  const route = useHashRoute();
+  const route = usePathRoute();
   const stats = usePoll(fetchStats, 60_000);
-  const page = route.startsWith('/miner') ? 'miner' : route.startsWith('/connect') ? 'connect' : 'dashboard';
+  const meta = pageFor(route);
+  const page = meta.path === '/miner' ? 'miner' : meta.path === '/connect' ? 'connect' : 'dashboard';
   const name = stats.data?.pool_name ?? 'Scruple Pool';
+
+  useEffect(() => {
+    document.title = pageTitle(meta, stats.data?.pool_name ?? window.location.hostname);
+  }, [meta.path, stats.data?.pool_name]);
 
   return (
     <div class="shell">
       <header class="top">
-        <a class="brand" href="#/">
+        <Link class="brand" href="/">
           <span class="mark">℈</span>
           <span>{name}</span>
-        </a>
+        </Link>
         <nav aria-label="Primary">
-          <a href="#/" aria-current={page === 'dashboard' ? 'page' : undefined}>
+          <Link href="/" current={page === 'dashboard'}>
             Dashboard
-          </a>
-          <a href="#/connect" aria-current={page === 'connect' ? 'page' : undefined}>
+          </Link>
+          <Link href="/connect" current={page === 'connect'}>
             Connect
-          </a>
-          <a href="#/miner" aria-current={page === 'miner' ? 'page' : undefined}>
+          </Link>
+          <Link href="/miner" current={page === 'miner'}>
             Miner
-          </a>
+          </Link>
         </nav>
       </header>
       <main>

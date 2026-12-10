@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { fetchStats } from './api';
 import { formatBps, formatXsl, looksLikeAddress, miningCommand, poolWsUrl } from './format';
 import { usePoll } from './hooks';
+import { Link } from './link';
 
 function CopyBlock({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -107,7 +108,7 @@ export function Connect() {
           <div class="empty">Loading terms…</div>
         )}
         <p class="hint">
-          After you connect, look your address up on the <a href="#/miner">Miner</a> page to see workers, hashrate and balances.
+          After you connect, look your address up on the <Link href="/miner">Miner</Link> page to see workers, hashrate and balances.
         </p>
       </section>
     </>
