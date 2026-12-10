@@ -1,0 +1,16 @@
+scruple.eu {
+	encode zstd gzip
+
+	@pool path /ws /ws/* /api/* /healthz
+	handle @pool {
+		reverse_proxy 127.0.0.1:8334
+	}
+
+	handle {
+		root * /var/www/scruple-pool
+		try_files {path} /index.html
+		file_server
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+	}
+}

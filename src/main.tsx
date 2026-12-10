@@ -1,0 +1,46 @@
+import { render } from 'preact';
+import { fetchStats } from './api';
+import { Connect } from './connect';
+import { Dashboard } from './dashboard';
+import { useHashRoute, usePoll } from './hooks';
+import { Miner } from './miner';
+import './style.css';
+
+function App() {
+  const route = useHashRoute();
+  const stats = usePoll(fetchStats, 60_000);
+  const page = route.startsWith('/miner') ? 'miner' : route.startsWith('/connect') ? 'connect' : 'dashboard';
+  const name = stats.data?.pool_name ?? 'Scruple Pool';
+
+  return (
+    <div class="shell">
+      <header class="top">
+        <a class="brand" href="#/">
+          <span class="mark">℈</span>
+          <span>{name}</span>
+        </a>
+        <nav aria-label="Primary">
+          <a href="#/" aria-current={page === 'dashboard' ? 'page' : undefined}>
+            Dashboard
+          </a>
+          <a href="#/connect" aria-current={page === 'connect' ? 'page' : undefined}>
+            Connect
+          </a>
+          <a href="#/miner" aria-current={page === 'miner' ? 'page' : undefined}>
+            Miner
+          </a>
+        </nav>
+      </header>
+      <main>
+        {page === 'dashboard' ? <Dashboard /> : null}
+        {page === 'connect' ? <Connect /> : null}
+        {page === 'miner' ? <Miner /> : null}
+      </main>
+      <footer>
+        {stats.data ? `${stats.data.network} · protocol ${stats.data.protocol} · uptime ${Math.floor(stats.data.uptime_secs / 3600)}h` : 'scruple-pool-v1'}
+      </footer>
+    </div>
+  );
+}
+
+render(<App />, document.getElementById('app')!);
