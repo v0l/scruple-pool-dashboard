@@ -3,6 +3,8 @@ import type { HistorySample } from './api';
 import {
   axisTop,
   nearestIndex,
+  smooth,
+  smoothWindowSecs,
   niceCeil,
   splitSegments,
   summarize,
@@ -21,6 +23,40 @@ const sample = (t: number, pool: number, network = 1000, workers = 1): HistorySa
 });
 
 describe('chart math', () => {
+  test('smoothWindowSecs scales with the span and leaves short views raw', () => {
+    const span = (secs: number) => toPoints([sample(0, 1), sample(secs, 1)], 'hashrate');
+    expect(smoothWindowSecs(span(3 * 3600))).toBe(0);
+    expect(smoothWindowSecs(span(24 * 3600))).toBe(3600);
+    expect(smoothWindowSecs(span(7 * 86400))).toBe(6 * 3600);
+    expect(smoothWindowSecs(span(90 * 86400))).toBe(24 * 3600);
+    expect(smoothWindowSecs([])).toBe(0);
+  });
+
+  test('smooth flattens noise but keeps the overall level', () => {
+    const raw = toPoints(
+      Array.from({ length: 48 }, (_, i) => sample(i * 300, i % 2 === 0 ? 100 : 300)),
+      'hashrate',
+    );
+    const out = smooth(raw, 1800);
+    expect(out).toHaveLength(raw.length);
+    const mid = out.slice(10, 38).map((p) => p.v);
+    expect(Math.max(...mid) - Math.min(...mid)).toBeLessThan(60);
+    const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+    expect(Math.abs(mean(out.map((p) => p.v)) - mean(raw.map((p) => p.v)))).toBeLessThan(15);
+    expect(smooth(raw, 0)).toBe(raw);
+  });
+
+  test('smooth does not bridge an outage', () => {
+    const raw = toPoints(
+      [...Array.from({ length: 6 }, (_, i) => sample(i * 300, 1000)), ...Array.from({ length: 6 }, (_, i) => sample(200_000 + i * 300, 10))],
+      'hashrate',
+    );
+    const out = smooth(raw, 3600);
+    expect(out[0]!.v).toBe(1000);
+    expect(out[6]!.v).toBe(10);
+    expect(out[11]!.v).toBe(10);
+  });
+
   test('niceCeil rounds up to a readable bound', () => {
     expect(niceCeil(0)).toBe(1);
     expect(niceCeil(164_000)).toBe(200_000);

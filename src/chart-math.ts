@@ -62,6 +62,41 @@ export function medianGap(points: ChartPoint[]): number {
   return gaps[Math.floor(gaps.length / 2)]!;
 }
 
+export function smoothWindowSecs(points: ChartPoint[]): number {
+  if (points.length < 2) return 0;
+  const span = points[points.length - 1]!.t - points[0]!.t;
+  if (span <= 6 * 3600) return 0;
+  if (span <= 36 * 3600) return 3600;
+  if (span <= 10 * 86400) return 6 * 3600;
+  return 24 * 3600;
+}
+
+export function smooth(points: ChartPoint[], windowSecs: number): ChartPoint[] {
+  if (windowSecs <= 0 || points.length < 3) return points;
+  const half = windowSecs / 2;
+  const limit = medianGap(points) * 3;
+  const out: ChartPoint[] = [];
+  let lo = 0;
+  let hi = 0;
+  let sum = 0;
+  for (let i = 0; i < points.length; i++) {
+    const t = points[i]!.t;
+    while (hi < points.length && points[hi]!.t <= t + half) {
+      sum += points[hi]!.v;
+      hi += 1;
+    }
+    while (points[lo]!.t < t - half) {
+      sum -= points[lo]!.v;
+      lo += 1;
+    }
+    const count = hi - lo;
+    const prevGap = i > 0 ? t - points[i - 1]!.t : 0;
+    const keep = limit > 0 && prevGap > limit;
+    out.push({ ...points[i]!, v: keep ? points[i]!.v : sum / Math.max(1, count) });
+  }
+  return out;
+}
+
 export function splitSegments(points: ChartPoint[], gapFactor = 3): ChartPoint[][] {
   const limit = medianGap(points) * gapFactor;
   const segments: ChartPoint[][] = [];

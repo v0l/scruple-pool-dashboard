@@ -2,6 +2,8 @@ import { useRef, useState } from 'preact/hooks';
 import {
   axisTop,
   nearestIndex,
+  smooth,
+  smoothWindowSecs,
   splitSegments,
   tickLabel,
   tooltipTime,
@@ -31,9 +33,11 @@ function linePath(seg: ChartPoint[], x: (t: number) => number, y: (v: number) =>
   return seg.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
 }
 
-export function HistoryChart({ points, metric }: { points: ChartPoint[]; metric: Metric }) {
+export function HistoryChart({ points: rawPoints, metric }: { points: ChartPoint[]; metric: Metric }) {
   const box = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  const smoothing = metric === 'workers' ? 0 : smoothWindowSecs(rawPoints);
+  const points = smooth(rawPoints, smoothing);
 
   if (points.length < 2) {
     return (
@@ -107,6 +111,7 @@ export function HistoryChart({ points, metric }: { points: ChartPoint[]; metric:
             <div class={`tip ${hx > 60 ? 'left' : 'right'}`} style={{ left: `${hx}%` }}>
               <div class="tip-time">{tooltipTime(hp.t)}</div>
               <div class="tip-value">{formatMetric(hp.v, metric)}</div>
+              {smoothing > 0 ? <div class="tip-sub">raw {formatMetric(rawPoints[hover!]!.v, metric)}</div> : null}
               <div class="tip-sub">{hp.note}</div>
             </div>
           </>
@@ -119,6 +124,13 @@ export function HistoryChart({ points, metric }: { points: ChartPoint[]; metric:
           </span>
         ))}
       </div>
+      {smoothing > 0 ? (
+        <p class="smoothing-note">Averaged over {formatSmoothing(smoothing)} to hide share to share noise.</p>
+      ) : null}
     </div>
   );
+}
+
+function formatSmoothing(secs: number): string {
+  return secs >= 86400 ? `${secs / 86400} day` : `${secs / 3600} hour${secs >= 7200 ? 's' : ''}`;
 }
