@@ -537,6 +537,15 @@ tr.offline td {
   font-size: 0.85rem;
 }
 
+.show-narrow {
+  display: none;
+}
+
+main > .card:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
 .mono,
 code {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -714,6 +723,10 @@ footer {
 @media (max-width: 600px) {
   .hide-narrow {
     display: none;
+  }
+
+  .show-narrow {
+    display: inline;
   }
 
   .shell {

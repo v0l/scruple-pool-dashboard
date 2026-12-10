@@ -138,7 +138,7 @@ export function Miner() {
                       <th class="num hide-narrow">Share diff</th>
                       <th class="num hide-narrow">Best</th>
                       <th class="hide-narrow">Client</th>
-                      <th class="num">Status</th>
+                      <th class="num hide-narrow">Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -147,6 +147,7 @@ export function Miner() {
                         <td>
                           {w.name}
                           {w.sessions > 1 ? <span class="sessions"> x{w.sessions}</span> : null}
+                          {w.online ? null : <span class="sessions show-narrow"> offline</span>}
                         </td>
                         <td class="num">{w.online ? formatHashrate(w.hashrate) : '-'}</td>
                         <td class="num">{w.accepted.toLocaleString('en')}</td>
@@ -155,7 +156,7 @@ export function Miner() {
                         <td class="num hide-narrow">{w.online ? formatCount(w.shareDifficulty) : '-'}</td>
                         <td class="num hide-narrow">{w.online ? formatCount(w.bestDifficulty) : '-'}</td>
                         <td class="hide-narrow">{w.agent || '-'}</td>
-                        <td class="num">{w.online ? formatDuration(w.connectedSecs) : `seen ${timeAgo(w.lastShareAt)}`}</td>
+                        <td class="num hide-narrow">{w.online ? `online ${formatDuration(w.connectedSecs)}` : `last share ${timeAgo(w.lastShareAt)}`}</td>
                       </tr>
                     ))}
                   </tbody>
