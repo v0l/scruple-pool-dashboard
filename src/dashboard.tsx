@@ -254,6 +254,7 @@ function Sparkline({ values }: { values: number[] }) {
 const LEADER_COLUMNS: { key: SortKey; label: string; value: (e: LeaderboardEntry) => string }[] = [
   { key: 'blocks_found', label: 'Blocks', value: (e) => formatCount(e.blocks_found) },
   { key: 'hashrate_hps', label: 'Hashrate', value: (e) => formatHashrate(e.hashrate_hps) },
+  { key: 'peak_hashrate_hps', label: 'Peak', value: (e) => formatHashrate(e.peak_hashrate_hps) },
   { key: 'best_difficulty', label: 'Best share', value: (e) => formatCount(e.best_difficulty) },
 ];
 
