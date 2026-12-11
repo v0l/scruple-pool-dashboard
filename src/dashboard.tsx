@@ -12,6 +12,10 @@ import {
 } from './api';
 import { HistoryChart, formatMetric } from './chart';
 import { sortLeaderboard, type SortKey } from './leaderboard';
+import { sparklinePath } from './sparkline';
+
+const SPARK_W = 120;
+const SPARK_H = 28;
 import { metricValue, summarize, toPoints, type Metric } from './chart-math';
 import {
   formatBps,
@@ -234,6 +238,15 @@ function Payouts({ payouts }: { payouts: PoolPayout[] }) {
   );
 }
 
+function Sparkline({ values }: { values: number[] }) {
+  const d = sparklinePath(values, SPARK_W, SPARK_H);
+  return (
+    <svg class="spark" width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} role="img" aria-label="Hashrate over 7 days">
+      {d ? <path d={d} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /> : null}
+    </svg>
+  );
+}
+
 const LEADER_COLUMNS: { key: SortKey; label: string; value: (e: LeaderboardEntry) => string }[] = [
   { key: 'blocks_found', label: 'Blocks', value: (e) => formatCount(e.blocks_found) },
   { key: 'hashrate_hps', label: 'Hashrate', value: (e) => formatHashrate(e.hashrate_hps) },
@@ -251,6 +264,7 @@ function Leaderboard({ s }: { s: PoolStats }) {
           <tr>
             <th>#</th>
             <th>Miner</th>
+            <th class="hide-narrow">7d hashrate</th>
             {LEADER_COLUMNS.map((c) => (
               <th key={c.key} class="num" aria-sort={sortKey === c.key ? 'descending' : 'none'}>
                 <button type="button" class={sortKey === c.key ? 'sort active' : 'sort'} onClick={() => setSortKey(c.key)}>
@@ -266,6 +280,9 @@ function Leaderboard({ s }: { s: PoolStats }) {
             <tr key={e.id}>
               <td>{i + 1}</td>
               <td class="mono">{e.id}</td>
+              <td class="hide-narrow">
+                <Sparkline values={e.hashrate_7d} />
+              </td>
               {LEADER_COLUMNS.map((c) => (
                 <td key={c.key} class="num">
                   {c.value(e)}

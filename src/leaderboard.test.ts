@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 import { sortLeaderboard } from './leaderboard';
 
 const rows = [
-  { id: 'aaaaaaaa', blocks_found: 5, hashrate_hps: 10, best_difficulty: 100 },
-  { id: 'bbbbbbbb', blocks_found: 1, hashrate_hps: 900, best_difficulty: 50 },
-  { id: 'cccccccc', blocks_found: 1, hashrate_hps: 20, best_difficulty: 999 },
+  { id: 'aaaaaaaa', blocks_found: 5, hashrate_hps: 10, best_difficulty: 100, hashrate_7d: [] },
+  { id: 'bbbbbbbb', blocks_found: 1, hashrate_hps: 900, best_difficulty: 50, hashrate_7d: [] },
+  { id: 'cccccccc', blocks_found: 1, hashrate_hps: 20, best_difficulty: 999, hashrate_7d: [] },
 ];
 
 test('sorts by the chosen column, highest first', () => {

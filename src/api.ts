@@ -27,6 +27,7 @@ export interface LeaderboardEntry {
   blocks_found: number;
   hashrate_hps: number;
   best_difficulty: number;
+  hashrate_7d: number[];
 }
 
 export interface HashratePoint {

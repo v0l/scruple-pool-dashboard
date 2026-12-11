@@ -498,6 +498,11 @@ button:disabled {
   cursor: progress;
 }
 
+svg.spark {
+  display: block;
+  color: var(--blue);
+}
+
 th button.sort {
   border: 0;
   padding: 0;
