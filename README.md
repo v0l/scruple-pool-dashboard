@@ -25,6 +25,6 @@ This copies `dist/` to `/var/www/scruple-pool` on the host. Copy `deploy/Caddyfi
 
 ## Pages
 
-- `#/` dashboard: hashrate, workers, blocks, payouts, client versions, best shares
+- `#/` dashboard: hashrate, workers, blocks, payouts, leaderboard (top miners by blocks, hashrate, best share)
 - `#/connect` endpoint, mining command and GUI steps, with pool terms read from the API
 - `#/miner/<address>` workers, balances and estimated next block share for one address

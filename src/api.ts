@@ -22,18 +22,17 @@ export interface WorkerSummary {
   connected_secs: number;
 }
 
-export interface ClientAgent {
-  agent: string;
-  workers: number;
+export interface LeaderboardEntry {
+  rank: number;
+  blocks_found: number;
   hashrate_hps: number;
   best_difficulty: number;
 }
 
-export interface HighScore {
-  rank: number;
-  best_difficulty: number;
-  agent: string;
-  timestamp: number;
+export interface Leaderboard {
+  by_blocks: LeaderboardEntry[];
+  by_hashrate: LeaderboardEntry[];
+  by_best_share: LeaderboardEntry[];
 }
 
 export interface HashratePoint {
@@ -71,8 +70,7 @@ export interface PoolStats {
   blocks_found: number;
   blocks_confirmed: number;
   total_paid_grains: number;
-  client_agents: ClientAgent[];
-  high_scores: HighScore[];
+  leaderboard: Leaderboard;
   hashrate_history: HashratePoint[];
   top_miners: MinerAccount[];
   active_worker_list: WorkerSummary[];

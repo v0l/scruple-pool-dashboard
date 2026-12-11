@@ -5,6 +5,7 @@ import {
   fetchPayouts,
   fetchStats,
   type HistoryRange,
+  type LeaderboardEntry,
   type PoolBlock,
   type PoolPayout,
   type PoolStats,
@@ -228,59 +229,52 @@ function Payouts({ payouts }: { payouts: PoolPayout[] }) {
   );
 }
 
-function Agents({ s }: { s: PoolStats }) {
-  if (s.client_agents.length === 0) return <div class="empty">No miners connected.</div>;
+function LeaderTable({
+  title,
+  rows,
+  header,
+  value,
+}: {
+  title: string;
+  rows: LeaderboardEntry[];
+  header: string;
+  value: (e: LeaderboardEntry) => string;
+}) {
   return (
     <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Client</th>
-            <th class="num">Workers</th>
-            <th class="num">Hashrate</th>
-            <th class="num">Best share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {s.client_agents.map((a) => (
-            <tr key={a.agent}>
-              <td>{a.agent}</td>
-              <td class="num">{a.workers}</td>
-              <td class="num">{formatHashrate(a.hashrate_hps)}</td>
-              <td class="num">{formatCount(a.best_difficulty)}</td>
+      <h3>{title}</h3>
+      {rows.length === 0 ? (
+        <div class="empty">Nothing yet.</div>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th class="num">{header}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((e) => (
+              <tr key={e.rank}>
+                <td>{e.rank}</td>
+                <td class="num">{value(e)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }
 
-function HighScores({ s }: { s: PoolStats }) {
-  if (s.high_scores.length === 0) return <div class="empty">No shares yet.</div>;
+function Leaderboard({ s }: { s: PoolStats }) {
+  const board = s.leaderboard;
   return (
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Rank</th>
-            <th class="num">Difficulty</th>
-            <th>Client</th>
-            <th>When</th>
-          </tr>
-        </thead>
-        <tbody>
-          {s.high_scores.slice(0, 10).map((h) => (
-            <tr key={h.rank}>
-              <td>{h.rank}</td>
-              <td class="num">{formatCount(h.best_difficulty)}</td>
-              <td>{h.agent}</td>
-              <td>{timeAgo(h.timestamp)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <LeaderTable title="Most blocks" rows={board.by_blocks} header="Blocks" value={(e) => formatCount(e.blocks_found)} />
+      <LeaderTable title="Highest hashrate" rows={board.by_hashrate} header="Hashrate" value={(e) => formatHashrate(e.hashrate_hps)} />
+      <LeaderTable title="Best share" rows={board.by_best_share} header="Difficulty" value={(e) => formatCount(e.best_difficulty)} />
+    </>
   );
 }
 
@@ -288,7 +282,7 @@ export function Dashboard() {
   const stats = usePoll(fetchStats, 10_000);
   const blocks = usePoll(fetchBlocks, 30_000);
   const payouts = usePoll(fetchPayouts, 30_000);
-  const [tab, setTab] = useState<'blocks' | 'payouts' | 'clients' | 'scores'>('blocks');
+  const [tab, setTab] = useState<'blocks' | 'payouts' | 'leaderboard'>('blocks');
 
   if (stats.loading && !stats.data) return <div class="empty">Loading pool stats…</div>;
   if (!stats.data) return <div class="error">The pool API is unreachable: {stats.error}</div>;
@@ -305,8 +299,7 @@ export function Dashboard() {
             [
               ['blocks', 'Blocks'],
               ['payouts', 'Payouts'],
-              ['clients', 'Clients'],
-              ['scores', 'Best shares'],
+              ['leaderboard', 'Leaderboard'],
             ] as const
           ).map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} class={tab === id ? 'tab active' : 'tab'} onClick={() => setTab(id)}>
@@ -316,8 +309,7 @@ export function Dashboard() {
         </div>
         {tab === 'blocks' ? <Blocks blocks={blocks.data ?? []} /> : null}
         {tab === 'payouts' ? <Payouts payouts={payouts.data ?? []} /> : null}
-        {tab === 'clients' ? <Agents s={s} /> : null}
-        {tab === 'scores' ? <HighScores s={s} /> : null}
+        {tab === 'leaderboard' ? <Leaderboard s={s} /> : null}
       </section>
     </>
   );
