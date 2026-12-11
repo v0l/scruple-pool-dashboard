@@ -28,6 +28,7 @@ export interface LeaderboardEntry {
   hashrate_hps: number;
   peak_hashrate_hps: number;
   best_difficulty: number;
+  paid_grains: number;
   hashrate_7d: number[];
 }
 

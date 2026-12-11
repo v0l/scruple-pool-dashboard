@@ -256,6 +256,7 @@ const LEADER_COLUMNS: { key: SortKey; label: string; value: (e: LeaderboardEntry
   { key: 'hashrate_hps', label: 'Hashrate', value: (e) => formatHashrate(e.hashrate_hps) },
   { key: 'peak_hashrate_hps', label: 'Peak', value: (e) => formatHashrate(e.peak_hashrate_hps) },
   { key: 'best_difficulty', label: 'Best share', value: (e) => formatCount(e.best_difficulty) },
+  { key: 'paid_grains', label: 'Paid out', value: (e) => `${formatXsl(e.paid_grains)} XSL` },
 ];
 
 function Leaderboard({ s }: { s: PoolStats }) {
