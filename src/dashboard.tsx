@@ -197,7 +197,11 @@ function Blocks({ blocks }: { blocks: PoolBlock[] }) {
               <td class="num">{formatXsl(b.reward_grains)}</td>
               <td class="num hide-narrow">{b.effort_pct.toFixed(0)}%</td>
               <td>{timeAgo(b.timestamp)}</td>
-              <td class="mono hide-narrow">{shortHash(b.hash_hex, 6)}</td>
+              <td class="mono hide-narrow">
+                <a href={`https://explorer.scruple.money/block/${b.hash_hex}`} target="_blank" rel="noopener noreferrer">
+                  {shortHash(b.hash_hex, 6)}
+                </a>
+              </td>
             </tr>
           ))}
         </tbody>
