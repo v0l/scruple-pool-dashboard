@@ -28,6 +28,23 @@ export function toPoints(samples: HistorySample[], metric: Metric): ChartPoint[]
   }));
 }
 
+const MAX_PAD_POINTS = 1000;
+
+export function padToRange(points: ChartPoint[], rangeSecs: number): ChartPoint[] {
+  if (points.length < 2) return points;
+  const first = points[0]!.t;
+  const last = points[points.length - 1]!.t;
+  const start = last - rangeSecs;
+  if (start >= first) return points;
+  const gap = Math.max(medianGap(points), 1);
+  const step = Math.max(gap, Math.ceil((first - start) / MAX_PAD_POINTS));
+  const joinAt = first - gap;
+  const pad: ChartPoint[] = [];
+  for (let t = start; t < joinAt; t += step) pad.push({ t, v: 0, note: '' });
+  pad.push({ t: joinAt, v: 0, note: '' });
+  return [...pad, ...points];
+}
+
 export function ratePoints(points: RatePoint[]): ChartPoint[] {
   return points.map((p) => ({
     t: p.timestamp,

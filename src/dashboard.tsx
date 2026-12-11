@@ -16,7 +16,7 @@ import { sparklinePath } from './sparkline';
 
 const SPARK_W = 120;
 const SPARK_H = 28;
-import { metricValue, summarize, toPoints, type Metric } from './chart-math';
+import { metricValue, padToRange, summarize, toPoints, type Metric } from './chart-math';
 import {
   formatBps,
   formatCount,
@@ -54,6 +54,14 @@ const RANGE_NAMES: Record<HistoryRange, string> = {
   '30d': '30 days',
   '90d': '90 days',
   '365d': 'year',
+};
+
+const RANGE_SECS: Record<HistoryRange, number> = {
+  '24h': 86400,
+  '7d': 7 * 86400,
+  '30d': 30 * 86400,
+  '90d': 90 * 86400,
+  '365d': 365 * 86400,
 };
 
 const METRICS: { id: Metric; label: string }[] = [
@@ -116,7 +124,7 @@ function Hero({ s }: { s: PoolStats }) {
         <div class="error">History unavailable: {history.error}</div>
       ) : (
         <div class={history.loading ? 'chart-wrap busy' : 'chart-wrap'}>
-          <HistoryChart points={toPoints(samples, metric)} metric={metric} />
+          <HistoryChart points={padToRange(toPoints(samples, metric), RANGE_SECS[range])} metric={metric} />
         </div>
       )}
 
