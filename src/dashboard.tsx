@@ -220,7 +220,11 @@ function Payouts({ payouts }: { payouts: PoolPayout[] }) {
               <td>{timeAgo(p.timestamp)}</td>
               <td class="num">{formatXsl(p.total_grains)}</td>
               <td class="num">{p.recipient_count}</td>
-              <td class="mono hide-narrow">{shortHash(p.txid_hex, 6)}</td>
+              <td class="mono hide-narrow">
+                <a href={`https://explorer.scruple.money/tx/${p.txid_hex}`} target="_blank" rel="noopener noreferrer">
+                  {shortHash(p.txid_hex, 6)}
+                </a>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -232,36 +236,26 @@ function Payouts({ payouts }: { payouts: PoolPayout[] }) {
 function LeaderTable({
   title,
   rows,
-  header,
   value,
 }: {
   title: string;
   rows: LeaderboardEntry[];
-  header: string;
   value: (e: LeaderboardEntry) => string;
 }) {
   return (
-    <div class="table-wrap">
+    <div class="board">
       <h3>{title}</h3>
       {rows.length === 0 ? (
         <div class="empty">Nothing yet.</div>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th class="num">{header}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((e) => (
-              <tr key={e.rank}>
-                <td>{e.rank}</td>
-                <td class="num">{value(e)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ol>
+          {rows.map((e) => (
+            <li key={e.rank}>
+              <span class="rank">{e.rank}</span>
+              <span class="board-value">{value(e)}</span>
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   );
@@ -270,11 +264,11 @@ function LeaderTable({
 function Leaderboard({ s }: { s: PoolStats }) {
   const board = s.leaderboard;
   return (
-    <>
-      <LeaderTable title="Most blocks" rows={board.by_blocks} header="Blocks" value={(e) => formatCount(e.blocks_found)} />
-      <LeaderTable title="Highest hashrate" rows={board.by_hashrate} header="Hashrate" value={(e) => formatHashrate(e.hashrate_hps)} />
-      <LeaderTable title="Best share" rows={board.by_best_share} header="Difficulty" value={(e) => formatCount(e.best_difficulty)} />
-    </>
+    <div class="boards">
+      <LeaderTable title="Most blocks" rows={board.by_blocks} value={(e) => formatCount(e.blocks_found)} />
+      <LeaderTable title="Highest hashrate" rows={board.by_hashrate} value={(e) => formatHashrate(e.hashrate_hps)} />
+      <LeaderTable title="Best share" rows={board.by_best_share} value={(e) => formatCount(e.best_difficulty)} />
+    </div>
   );
 }
 
