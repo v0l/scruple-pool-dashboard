@@ -1,4 +1,4 @@
-import type { HistorySample, RatePoint } from './api';
+import type { HistorySample, HistoryRange, RatePoint } from './api';
 import { formatHashrate } from './format';
 
 export type Metric = 'hashrate' | 'share' | 'workers';
@@ -29,6 +29,14 @@ export function toPoints(samples: HistorySample[], metric: Metric): ChartPoint[]
 }
 
 const MAX_PAD_POINTS = 1000;
+
+export const RANGE_SECS: Record<HistoryRange, number> = {
+  '24h': 86400,
+  '7d': 7 * 86400,
+  '30d': 30 * 86400,
+  '90d': 90 * 86400,
+  '365d': 365 * 86400,
+};
 
 export function padToRange(points: ChartPoint[], rangeSecs: number): ChartPoint[] {
   if (points.length < 2) return points;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fetchMiner, fetchMinerHistory, type HistoryRange, type MinerLookup } from './api';
 import { HistoryChart } from './chart';
-import { summarize } from './chart-math';
+import { RANGE_SECS, padToRange, summarize } from './chart-math';
 import { formatCount, formatDuration, formatHashrate, formatXsl, looksLikeAddress, timeAgo } from './format';
 import { Stat } from './dashboard';
 import { navigate, usePoll } from './hooks';
@@ -58,7 +58,7 @@ function MinerHistoryPanel({ address }: { address: string }) {
         </div>
       ) : history.data ? (
         <div class={history.loading ? 'chart-wrap busy' : 'chart-wrap'}>
-          <HistoryChart points={points} metric="hashrate" />
+          <HistoryChart points={padToRange(points, RANGE_SECS[range])} metric="hashrate" />
         </div>
       ) : null}
       {summary && hasWork ? (
