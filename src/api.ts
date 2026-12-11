@@ -23,16 +23,10 @@ export interface WorkerSummary {
 }
 
 export interface LeaderboardEntry {
-  rank: number;
+  id: string;
   blocks_found: number;
   hashrate_hps: number;
   best_difficulty: number;
-}
-
-export interface Leaderboard {
-  by_blocks: LeaderboardEntry[];
-  by_hashrate: LeaderboardEntry[];
-  by_best_share: LeaderboardEntry[];
 }
 
 export interface HashratePoint {
@@ -70,7 +64,7 @@ export interface PoolStats {
   blocks_found: number;
   blocks_confirmed: number;
   total_paid_grains: number;
-  leaderboard: Leaderboard;
+  leaderboard: LeaderboardEntry[];
   hashrate_history: HashratePoint[];
   top_miners: MinerAccount[];
   active_worker_list: WorkerSummary[];

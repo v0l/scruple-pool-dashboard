@@ -11,6 +11,7 @@ import {
   type PoolStats,
 } from './api';
 import { HistoryChart, formatMetric } from './chart';
+import { sortLeaderboard, type SortKey } from './leaderboard';
 import { metricValue, summarize, toPoints, type Metric } from './chart-math';
 import {
   formatBps,
@@ -233,41 +234,47 @@ function Payouts({ payouts }: { payouts: PoolPayout[] }) {
   );
 }
 
-function LeaderTable({
-  title,
-  rows,
-  value,
-}: {
-  title: string;
-  rows: LeaderboardEntry[];
-  value: (e: LeaderboardEntry) => string;
-}) {
-  return (
-    <div class="board">
-      <h3>{title}</h3>
-      {rows.length === 0 ? (
-        <div class="empty">Nothing yet.</div>
-      ) : (
-        <ol>
-          {rows.map((e) => (
-            <li key={e.rank}>
-              <span class="rank">{e.rank}</span>
-              <span class="board-value">{value(e)}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
+const LEADER_COLUMNS: { key: SortKey; label: string; value: (e: LeaderboardEntry) => string }[] = [
+  { key: 'blocks_found', label: 'Blocks', value: (e) => formatCount(e.blocks_found) },
+  { key: 'hashrate_hps', label: 'Hashrate', value: (e) => formatHashrate(e.hashrate_hps) },
+  { key: 'best_difficulty', label: 'Best share', value: (e) => formatCount(e.best_difficulty) },
+];
 
 function Leaderboard({ s }: { s: PoolStats }) {
-  const board = s.leaderboard;
+  const [sortKey, setSortKey] = useState<SortKey>('blocks_found');
+  if (s.leaderboard.length === 0) return <div class="empty">No miners yet.</div>;
+  const rows = sortLeaderboard(s.leaderboard, sortKey);
   return (
-    <div class="boards">
-      <LeaderTable title="Most blocks" rows={board.by_blocks} value={(e) => formatCount(e.blocks_found)} />
-      <LeaderTable title="Highest hashrate" rows={board.by_hashrate} value={(e) => formatHashrate(e.hashrate_hps)} />
-      <LeaderTable title="Best share" rows={board.by_best_share} value={(e) => formatCount(e.best_difficulty)} />
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Miner</th>
+            {LEADER_COLUMNS.map((c) => (
+              <th key={c.key} class="num" aria-sort={sortKey === c.key ? 'descending' : 'none'}>
+                <button type="button" class={sortKey === c.key ? 'sort active' : 'sort'} onClick={() => setSortKey(c.key)}>
+                  {c.label}
+                  {sortKey === c.key ? ' \u2193' : ''}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((e, i) => (
+            <tr key={e.id}>
+              <td>{i + 1}</td>
+              <td class="mono">{e.id}</td>
+              {LEADER_COLUMNS.map((c) => (
+                <td key={c.key} class="num">
+                  {c.value(e)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
